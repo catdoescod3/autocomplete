@@ -1,1 +1,1 @@
-java --class-path out WordSuggest
+java --class-path out AutoComplete word_file.txt

@@ -1,11 +1,12 @@
 import java.io.*;
 import java.util.List;
+import java.util.Scanner;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 
-public class WordSuggest 
+public class AutoComplete 
 {
     private static final int BACKSPACE = 127;
     private static final int ENTER = 13;
@@ -106,15 +107,43 @@ public class WordSuggest
         return c & 0x1F;
     }
 
+    private static boolean loadLines(SearchEngine engine, String txtFile)
+    {
+        try
+        {
+            Scanner in = new Scanner(new File(txtFile));
+            while (in.hasNextLine())
+            {
+                String line = in.nextLine();
+                engine.addWord(line);
+            }
+        }
+        catch (FileNotFoundException e)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
     public static void main(String[] args) throws IOException
     {
+        String txtFile = null;
+        if (args.length == 1)
+        {
+            txtFile = args[0];
+        }
+
         String savedSettings = stty("-g");
         FileOutputStream out = new FileOutputStream(FileDescriptor.out);
-
         Terminal terminal = new Terminal(out);
-
         BlockingQueue<Event> events = new LinkedBlockingQueue<>();
         SearchEngine engine = new SearchEngine(results -> events.add(Event.searchResult(results)));
+
+        if (txtFile != null)
+        {
+            loadLines(engine, txtFile);
+        }
 
         stty("raw -echo");
         try
@@ -123,7 +152,7 @@ public class WordSuggest
             startInputThread(events);
 
             boolean running = true;
-            StringBuilder input = new StringBuilder();
+            StringBuilder input = new StringBuilder("autocomplete");
             long latestSearchVersion = 0;
             WindowDim windowDim = size();
             boolean frameDirty = true;
@@ -242,7 +271,7 @@ public class WordSuggest
                                 input.setLength(0);
                                 suffixes = List.of();
                                 selected = 0;
-                                latestSearchVersion = -1;       // ignore any search still in flight
+                                latestSearchVersion = -1;       
                             }
                         }
                         else if (key >= 32 && key < 127)
